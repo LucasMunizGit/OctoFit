@@ -85,6 +85,14 @@ export async function createTeam(input: unknown) {
     throw requestError('Team members must be valid user IDs', 400);
   }
 
+  const uniqueMemberIds = [...new Set(memberIds.map((memberId) => memberId.toLowerCase()))];
+  if (uniqueMemberIds.length > 0) {
+    const existingMembers = await User.find({ _id: { $in: uniqueMemberIds } }).select('_id').lean();
+    if (existingMembers.length !== uniqueMemberIds.length) {
+      throw requestError('One or more team members do not exist', 404);
+    }
+  }
+
   return Team.create({ name, mascot, members: memberIds });
 }
 
